@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Strict CSP for the splash window. This page is fully static: no scripts
+      run here (script-src defaults to 'none' via default-src), it loads only
+      its own bundled logo, and it makes no network requests. The window that
+      hosts it is sandboxed with no preload and no IPC bridge.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+    />
+    <title>KitBox</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #020617; /* slate-950 — matches the app window background */
+      }
+      /* App-matching backdrop: faint grid masked toward the top, mirroring
+         src/components/ui/background-layout.tsx. */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: linear-gradient(to right, #80808012 1px, transparent 1px),
+          linear-gradient(to bottom, #80808012 1px, transparent 1px);
+        background-size: 40px 40px;
+        -webkit-mask-image: radial-gradient(
+          ellipse 55% 50% at 50% 0%,
+          #000 70%,
+          transparent 100%
+        );
+        mask-image: radial-gradient(ellipse 55% 50% at 50% 0%, #000 70%, transparent 100%);
+      }
+      /* Radial blue depth glows, same primary hue as the app pages. */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            36% 38% at 28% 8%,
+            rgba(59, 130, 246, 0.16),
+            transparent 70%
+          ),
+          radial-gradient(38% 40% at 76% 96%, rgba(59, 130, 246, 0.14), transparent 70%);
+      }
+      .stage {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 30px;
+        /* Unity-style fade + scale in. CSS-only — no scripts run in this window. */
+        animation: splash-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both;
+      }
+      .badge {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* "Pinging" rings that ripple outward from behind the logo while the app
+         loads behind the splash. They loop indefinitely; the main process
+         fades the whole window out once the app is ready. */
+      .ping {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        border: 2px solid rgba(59, 130, 246, 0.55);
+        opacity: 0;
+        animation: ping 2100ms cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+      .ping-1 {
+        animation-delay: 900ms;
+      }
+      .ping-2 {
+        animation-delay: 1600ms;
+      }
+      .ping-3 {
+        animation-delay: 2300ms;
+      }
+      .logo {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        object-fit: contain;
+        filter: drop-shadow(0 8px 28px rgba(59, 130, 246, 0.45));
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-user-drag: none;
+        /* Gentle breathing pulse, started after the intro settles. */
+        animation: logo-pulse 2100ms ease-in-out 900ms infinite;
+      }
+      .credit {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: #64748b; /* slate-500 */
+        animation: credit-pulse 2100ms ease-in-out 900ms infinite;
+      }
+      .credit .accent {
+        color: #93c5fd; /* blue-300 */
+      }
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes ping {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.6;
+        }
+        70% {
+          opacity: 0;
+        }
+        100% {
+          transform: scale(2.6);
+          opacity: 0;
+        }
+      }
+      @keyframes logo-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+      @keyframes credit-pulse {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stage,
+        .ping,
+        .logo,
+        .credit {
+          animation: none;
+        }
+        .ping {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="badge">
+        <span class="ping ping-1"></span>
+        <span class="ping ping-2"></span>
+        <span class="ping ping-3"></span>
+        <img class="logo" src="./logo.png" alt="KitBox" />
+      </div>
+      <p class="credit">Made by <span class="accent">Mallen</span></p>
+    </main>
+  </body>
+</html>

@@ -60,8 +60,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let mainWindow: BrowserWindow | null = null;
+let splashWindow: BrowserWindow | null = null;
 let videoPreviewProtocolRegistered = false;
 let audioPreviewProtocolRegistered = false;
+
+// The "Made by Mallen" splash holds for at least this long so its intro
+// animation can play out even when the main window is ready almost instantly.
+// While the app is still loading past this point the splash keeps pinging.
+const SPLASH_MIN_VISIBLE_MS = 2600;
+// Hard ceiling: however startup goes — slow renderer, a load failure — the
+// splash is force-dismissed after this so it can never trap the screen.
+const SPLASH_MAX_VISIBLE_MS = 12000;
+let splashShownAt = 0;
+let splashDismissed = false;
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -94,6 +105,117 @@ function registerAudioPreviewProtocol() {
   if (audioPreviewProtocolRegistered) return;
   protocol.handle(AUDIO_PREVIEW_SCHEME, createAudioPreviewProtocolHandler());
   audioPreviewProtocolRegistered = true;
+}
+
+/**
+ * Creates the startup splash window ("Made by Mallen"). It shows once per app
+ * launch — every cold start, never persisted — and is desktop-only: the web
+ * landing build never loads electron/main.ts. The window hosts a fully static,
+ * sandboxed local page (no preload, no IPC, no scripts, strict CSP) so it adds
+ * no attack surface.
+ *
+ * It is a normal, escapable window: maximized to fill the screen, but with the
+ * standard minimize / maximize / close controls and a taskbar entry. It is
+ * deliberately NOT a borderless always-on-top overlay — that variant could
+ * trap the screen if the main window never became ready. Failure here is
+ * swallowed: a cosmetic splash must never block the app from starting.
+ */
+function createSplashWindow(): void {
+  try {
+    splashWindow = new BrowserWindow({
+      width: 1280,
+      height: 800,
+      minWidth: 400,
+      minHeight: 300,
+      show: false,
+      backgroundColor: "#020617", // dark blue — no white flash before paint
+      alwaysOnTop: true, // covers the main window during the brief handoff
+      title: "KitBox",
+      // Same hidden title bar + window-controls overlay as the main window, so
+      // the splash always has working minimize / maximize / close buttons.
+      titleBarStyle: "hidden",
+      titleBarOverlay: {
+        color: "#020617",
+        symbolColor: "#94a3b8",
+        height: 40,
+      },
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        devTools: false,
+      },
+    });
+
+    // Static local content only: deny every navigation, popup and webview.
+    splashWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    splashWindow.webContents.on("will-navigate", (event) => event.preventDefault());
+    splashWindow.webContents.on("will-attach-webview", (event) => event.preventDefault());
+
+    splashWindow.once("ready-to-show", () => {
+      splashShownAt = Date.now();
+      splashWindow?.maximize(); // fill the screen, respecting the taskbar
+      splashWindow?.show();
+    });
+    splashWindow.on("closed", () => {
+      splashWindow = null;
+      // If the splash is closed manually before the handoff, don't strand the
+      // user on a still-hidden main window.
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+
+    void splashWindow.loadFile(path.join(__dirname, "../splash/splash.html"));
+  } catch {
+    // Splash is purely cosmetic — never let its failure abort startup.
+    splashWindow = null;
+  }
+}
+
+/**
+ * Dismisses the splash and reveals the main window. Idempotent and safe to call
+ * with no splash present. Invoked from three places — the main window becoming
+ * ready, a renderer load failure, and a hard timeout — so the splash can never
+ * outlive startup and trap the screen.
+ */
+function dismissSplash(): void {
+  if (splashDismissed) return;
+  splashDismissed = true;
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  }
+
+  if (!splashWindow || splashWindow.isDestroyed()) return;
+  const splash = splashWindow;
+  const FADE_MS = 420;
+  const STEP_MS = 28;
+  const steps = Math.max(1, Math.ceil(FADE_MS / STEP_MS));
+  let step = 0;
+  const timer = setInterval(() => {
+    step += 1;
+    if (splash.isDestroyed()) {
+      clearInterval(timer);
+      return;
+    }
+    splash.setOpacity(Math.max(0, 1 - step / steps));
+    if (step >= steps) {
+      clearInterval(timer);
+      splash.close();
+    }
+  }, STEP_MS);
+}
+
+/**
+ * Holds the splash for its minimum visible time once the main window has
+ * finished loading, then dismisses it.
+ */
+function revealMainAfterSplash(): void {
+  const elapsed = splashShownAt ? Date.now() - splashShownAt : SPLASH_MIN_VISIBLE_MS;
+  setTimeout(dismissSplash, Math.max(0, SPLASH_MIN_VISIBLE_MS - elapsed));
 }
 
 function createWindow() {
@@ -197,7 +319,12 @@ function createWindow() {
 
   mainWindow.maximize();
   mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
+    revealMainAfterSplash();
+  });
+  // If the renderer fails to load, still tear the splash down rather than
+  // leaving it up over a window that will never signal ready.
+  mainWindow.webContents.on("did-fail-load", (_event, errorCode, _desc, _url, isMainFrame) => {
+    if (isMainFrame && errorCode !== -3) dismissSplash();
   });
 
   if (isDevelopment) {
@@ -224,7 +351,10 @@ function createWindow() {
 
 app.whenReady().then(() => {
   sweepStaleTrimPreviewFiles();
+  createSplashWindow();
   createWindow();
+  // Failsafe: whatever happens during startup, never let the splash linger.
+  setTimeout(dismissSplash, SPLASH_MAX_VISIBLE_MS);
 });
 
 app.on("window-all-closed", () => {
