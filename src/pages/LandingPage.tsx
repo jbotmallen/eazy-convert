@@ -4,9 +4,9 @@ import {
   Download,
   FileAudio,
   FileText,
-  Github,
+  Code,
   Image as ImageIcon,
-  Linkedin,
+  Briefcase,
   Mail,
   MonitorDown,
   PackageCheck,
@@ -132,7 +132,7 @@ export function LandingPage({ landingOnly = false }: LandingPageProps) {
               </Button>
               <Button asChild size="lg" variant="outline" className="h-13 gap-2 border-2 px-7 text-base font-black">
                 <a href={links.repo} target="_blank" rel="noreferrer" onClick={handleExternal(links.repo)}>
-                  <Github className="h-5 w-5" />
+                  <Code className="h-5 w-5" />
                   View Source
                 </a>
               </Button>
@@ -273,12 +273,12 @@ export function LandingPage({ landingOnly = false }: LandingPageProps) {
               </Button>
               <Button asChild variant="outline" className="h-12 justify-between gap-3 border-2 font-black">
                 <a href={links.github} target="_blank" rel="noreferrer" onClick={handleExternal(links.github)}>
-                  GitHub <Github className="h-5 w-5" />
+                  GitHub <Code className="h-5 w-5" />
                 </a>
               </Button>
               <Button asChild variant="outline" className="h-12 justify-between gap-3 border-2 font-black">
                 <a href={links.linkedin} target="_blank" rel="noreferrer" onClick={handleExternal(links.linkedin)}>
-                  LinkedIn <Linkedin className="h-5 w-5" />
+                  LinkedIn <Briefcase className="h-5 w-5" />
                 </a>
               </Button>
             </div>
