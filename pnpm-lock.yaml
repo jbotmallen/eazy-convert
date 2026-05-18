@@ -210,8 +210,8 @@ importers:
         specifier: 2.0.3
         version: 2.0.3
       '@types/html-to-docx':
-        specifier: 1.8.0
-        version: 1.8.0
+        specifier: 1.8.1
+        version: 1.8.1
       '@types/node':
         specifier: 24.10.13
         version: 24.10.13
@@ -1514,8 +1514,8 @@ packages:
   '@types/fs-extra@9.0.13':
     resolution: {integrity: sha512-nEnwB++1u5lVDM2UI4c1+5R+FYaKfaAzS4OococimjVm3nQw3TuzH5UNsocrcTBbhnerblyHj4A49qXbIiZdpA==}
 
-  '@types/html-to-docx@1.8.0':
-    resolution: {integrity: sha512-z1sP0XmOGfxChBP5s4bzhaAjaOqlQ3hRKol8diGQG3vYvJF231t/xYT43Mo3q/MzKYzhfCEkN8l40dn4qHdjYg==}
+  '@types/html-to-docx@1.8.1':
+    resolution: {integrity: sha512-gFe8KiIWmSnyij5VmnR0C/6yM0LlXRw2GG+ztEfoEnDAZvNTrhdACjrhMdTwa/WXeBzN8gia9Wz3FJKpPsW/Ig==}
 
   '@types/http-cache-semantics@4.2.0':
     resolution: {integrity: sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==}
@@ -5111,7 +5111,7 @@ snapshots:
     dependencies:
       '@types/node': 24.10.13
 
-  '@types/html-to-docx@1.8.0':
+  '@types/html-to-docx@1.8.1':
     dependencies:
       '@types/node': 24.10.13
 
