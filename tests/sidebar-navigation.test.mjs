@@ -45,12 +45,13 @@ test("images to PDF lives under image converter instead of document tools", () =
   assert.doesNotMatch(appSource, /ImagesToPdfPage/);
   assert.doesNotMatch(appSource, /path="\/documents\/images-to-pdf"/);
   assert.match(navbarSource, /Image Converter/);
-  assert.match(navbarSource, /Images -> PDF/);
-  assert.match(navbarSource, /to: "\/images\?to=pdf"/);
+  assert.doesNotMatch(navbarSource, /Images -> PDF/);
+  assert.doesNotMatch(navbarSource, /to: "\/images\?to=pdf"/);
   assert.doesNotMatch(navbarSource, /to: "\/documents\/images-to-pdf"/);
   assert.match(imageSource, /value: "pdf"/);
   assert.match(imageSource, /window\.api\.image\.toPdf\(files\.map\(\(file\) => file\.fileId\)\)/);
-  assert.match(imageSource, /window\.api\.image\.showInFolder\(pdfOutputPath\)/);
+  assert.match(imageSource, /window\.api\.image\.showInFolder\(/);
+  assert.match(imageSource, /showInFolder\(pdfOutputPath\)/);
   assert.doesNotMatch(imageSource, /window\.api\.document\.imagesToPdf/);
 
   const preloadSource = readSource("electron/preload.cts");

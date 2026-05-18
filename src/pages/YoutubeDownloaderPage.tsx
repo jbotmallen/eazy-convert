@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Youtube, Download, Loader2, CheckCircle, ExternalLink, AlertTriangle, FileOutput, Gauge, Link } from "lucide-react";
+import { MonitorPlay, Download, Loader2, CheckCircle, ExternalLink, AlertTriangle, FileOutput, Gauge, Link } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -141,7 +141,7 @@ export function YoutubeDownloaderPage() {
       <Card className="w-full border-border bg-card/40 shadow-2xl backdrop-blur-md overflow-hidden font-sans">
         <CardHeader className="text-center pb-8 border-b border-border/50 bg-muted/5">
           <CardTitle className="text-4xl font-black tracking-tighter uppercase italic text-primary flex items-center justify-center gap-3">
-            <Youtube className="h-10 w-10" />
+            <MonitorPlay className="h-10 w-10" />
             YT Downloader
           </CardTitle>
           <CardDescription className="text-base font-medium max-w-md mx-auto italic">

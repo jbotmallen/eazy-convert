@@ -1,6 +1,30 @@
 # pnpm-workspace.yaml — even though this is a single-package repo, pnpm 11+
 # reads project-wide config from this file (not from a `pnpm` field in
-# package.json, which it silently ignores). See `.npmrc` and SECURITY.md.
+# package.json or from `.npmrc`, both of which it silently ignores for these
+# settings). See `.npmrc` and SECURITY.md.
+
+# nodeLinker: hoisted — flat node_modules with no symlinked virtual store at
+# the top level. Required for electron-builder: it collects transitive
+# production dependencies into the asar by walking node_modules, and with the
+# default isolated linker it cannot follow symlinks into .pnpm and silently
+# omits packages (e.g. image-size's dependency `queue`), crashing the packaged
+# app at runtime.
+nodeLinker: hoisted
+
+# minimumReleaseAge: quarantine newly-published versions for 7 days
+# (10080 minutes). Cuts the "compromised version published hours ago" attack
+# window. Applies at resolution time; --frozen-lockfile installs are unaffected.
+minimumReleaseAge: 10080
+
+# minimumReleaseAgeExclude: packages exempt from the quarantine above.
+# sanitize-html 2.17.4 (published 2026-05-13) is the release that fixes the
+# xmp XSS vulnerability (CVE-2026-44990) — verified against the PoC. It is
+# needed despite being <7 days old, and is pinned to an exact version.
+# launder 1.7.1 is sanitize-html's companion dependency, bumped by the same
+# maintainers in the same 2026-05-13 fix release.
+minimumReleaseAgeExclude:
+  - sanitize-html
+  - launder
 
 # allowBuilds: lifecycle install scripts are blocked for every dependency
 # except those mapped here. The canonical pnpm supply-chain mitigation —

@@ -4,7 +4,7 @@ import {
   Image as ImageIcon,
   Video,
   Music,
-  Youtube,
+  MonitorPlay,
   FileText,
   FilePlus2,
   Scissors,
@@ -14,7 +14,7 @@ import {
   Minimize2,
   Eraser,
   Wand2,
-  Github,
+  Code,
   ChevronDown,
   ChevronRight,
   Layers,
@@ -65,7 +65,6 @@ const NAV_SECTIONS: NavSection[] = [
     activePrefix: "/images",
     items: [
       { label: "Image Converter", description: "Convert between PNG, JPG, WEBP, and more!", to: "/images", icon: RefreshCw },
-      { label: "Images -> PDF", description: "Combine images into a PDF", to: "/images?to=pdf", icon: FileDown },
       { label: "Image Compressor", description: "Reduce file size without quality loss", to: "/images/compress", icon: Minimize2 },
       { label: "Background Remover", description: "Remove image backgrounds automatically", to: "/images/remove-background", icon: Eraser },
     ],
@@ -133,7 +132,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     id: "youtube",
     label: "YouTube",
-    icon: Youtube,
+    icon: MonitorPlay,
     activePrefix: "/youtube",
     items: [
       { label: "Download Video", description: "Save YouTube videos as MP4", to: "/youtube?format=mp4", icon: Video },
@@ -306,7 +305,7 @@ export function Navbar() {
               onClick={() => window.api.openExternal("https://github.com/jbotmallen/eazy-convert")}
               className="flex h-9 shrink-0 items-center gap-3 rounded-lg border border-border bg-muted/10 px-2.5 text-muted-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground active:scale-95"
             >
-              <Github className="h-4 w-4 shrink-0" />
+              <Code className="h-4 w-4 shrink-0" />
             </button>
             <span
               className={cn(

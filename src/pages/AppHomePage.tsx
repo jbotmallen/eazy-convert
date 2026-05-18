@@ -1,4 +1,4 @@
-import { ArrowRight, Eraser, FileAudio, HelpCircle, Image as ImageIcon, LayoutGrid, Minimize2, Scissors, Sparkles, Video, Wand2, Youtube } from "lucide-react";
+import { ArrowRight, Eraser, FileAudio, HelpCircle, Image as ImageIcon, LayoutGrid, Minimize2, MonitorPlay, Scissors, Sparkles, Video, Wand2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -68,7 +68,7 @@ const tools = [
     to: "/youtube",
     label: "YouTube Downloader",
     description: "Save supported YouTube media for lawful personal use.",
-    icon: Youtube,
+    icon: MonitorPlay,
   },
   {
     to: "/guide",
