@@ -65,7 +65,6 @@ const NAV_SECTIONS: NavSection[] = [
     activePrefix: "/images",
     items: [
       { label: "Image Converter", description: "Convert between PNG, JPG, WEBP, and more!", to: "/images", icon: RefreshCw },
-      { label: "Images -> PDF", description: "Combine images into a PDF", to: "/images?to=pdf", icon: FileDown },
       { label: "Image Compressor", description: "Reduce file size without quality loss", to: "/images/compress", icon: Minimize2 },
       { label: "Background Remover", description: "Remove image backgrounds automatically", to: "/images/remove-background", icon: Eraser },
     ],
