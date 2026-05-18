@@ -107,8 +107,8 @@ importers:
         specifier: 1.11.0
         version: 1.11.0
       marked:
-        specifier: 17.0.3
-        version: 17.0.3
+        specifier: 18.0.3
+        version: 18.0.3
       mimic-response:
         specifier: 3.1.0
         version: 3.1.0
@@ -2934,8 +2934,8 @@ packages:
     engines: {node: '>=12.0.0'}
     hasBin: true
 
-  marked@17.0.3:
-    resolution: {integrity: sha512-jt1v2ObpyOKR8p4XaUJVk3YWRJ5n+i4+rjQopxvV32rSndTJXvIzuUdWWIy/1pFQMkQmvTXawzDNqOH/CUmx6A==}
+  marked@18.0.3:
+    resolution: {integrity: sha512-7VT90JOkDeaRWpfjOReRGPEKn0ecdARBkDGL+tT1wZY0efPPqkUxLUSmzy/C7TIylQYJC9STISEsCHrqb/7VIA==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -6747,7 +6747,7 @@ snapshots:
       underscore: 1.13.8
       xmlbuilder: 10.1.1
 
-  marked@17.0.3: {}
+  marked@18.0.3: {}
 
   matcher@3.0.0:
     dependencies:
