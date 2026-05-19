@@ -47,7 +47,7 @@ function App() {
       <Router>
         <BackgroundLayout>
           <Navbar />
-          <div className="flex min-h-screen flex-col pl-18">
+          <div className="flex min-h-dvh flex-col pl-18">
             <main className="flex-1 pb-5">
               <Routes>
                 <Route path="/" element={<LandingPage />} />

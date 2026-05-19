@@ -30,7 +30,7 @@ function handleExternal(url: string) {
 }
 
 const links = {
-  release: "https://github.com/jbotmallen/eazy-convert/releases/tag/v1.0.0",
+  release: "https://github.com/jbotmallen/eazy-convert/releases/tag/v1.1.0",
   repo: "https://github.com/jbotmallen/eazy-convert",
   github: "https://github.com/jbotmallen",
   linkedin: "https://www.linkedin.com/in/mark-allen-jugalbot-b60a5a1b6/",
@@ -71,6 +71,7 @@ const roadmap = [
   "More local batch automation",
   "Reusable compression and trim presets",
   "Advanced PDF cleanup tools",
+  "LibreOffice-powered Office document conversion",
   "Offline queue history and retry controls",
   "Signed releases with automated checksums",
 ];
@@ -112,7 +113,7 @@ export function LandingPage({ landingOnly = false }: LandingPageProps) {
               <img src={logo} alt="" className="h-12 w-12 rounded-lg border border-primary/25 bg-background/80 p-1" />
               <div>
                 <p className="text-sm font-black uppercase italic tracking-tight">KitBox</p>
-                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-primary">Version 1.0</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-primary">Version 1.1</p>
               </div>
             </div>
 
@@ -127,7 +128,7 @@ export function LandingPage({ landingOnly = false }: LandingPageProps) {
               <Button asChild size="lg" className="h-13 gap-2 px-7 text-base font-black">
                 <a href={links.release} target="_blank" rel="noreferrer" onClick={handleExternal(links.release)}>
                   <Download className="h-5 w-5" />
-                  Download v1.0
+                  Download v1.1
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-13 gap-2 border-2 px-7 text-base font-black">
