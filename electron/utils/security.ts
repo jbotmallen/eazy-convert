@@ -14,6 +14,8 @@ const EXTERNAL_HOSTS = new Set([
   "www.github.com",
   "linkedin.com",
   "www.linkedin.com",
+  "libreoffice.org",
+  "www.libreoffice.org",
 ]);
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",

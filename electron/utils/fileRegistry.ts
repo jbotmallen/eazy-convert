@@ -14,6 +14,12 @@ type RegisteredFile = {
 };
 
 const FILE_TOKEN_TTL_MS = 60 * 60 * 1000;
+// Bounded LRU. Without a cap the map grew unboundedly across a session — a
+// compromised or buggy renderer calling `file:register` in a loop would inflate
+// it without bound (lazy TTL purge only runs on register/resolve and only
+// removes already-expired entries). Mirrors the cap pattern used in
+// outputRegistry.ts and previewTokenStore.ts.
+const MAX_REGISTERED_FILES = 2048;
 const registeredFiles = new Map<string, RegisteredFile>();
 
 function purgeExpiredRegisteredFiles(now = Date.now()): void {
@@ -38,6 +44,13 @@ export function registerFilePath(senderId: number, filePath: string): FileRef {
     filePath,
     expiresAt: Date.now() + FILE_TOKEN_TTL_MS,
   });
+  // Evict oldest entries beyond the cap. Map iteration order is insertion
+  // order, so `.keys().next()` yields the oldest live entry.
+  while (registeredFiles.size > MAX_REGISTERED_FILES) {
+    const oldest = registeredFiles.keys().next().value;
+    if (oldest === undefined) break;
+    registeredFiles.delete(oldest);
+  }
   return { id, name: path.basename(filePath) };
 }
 
@@ -48,5 +61,9 @@ export function resolveRegisteredFilePath(senderId: number, fileId: string): str
   const entry = registeredFiles.get(fileId);
   if (!entry || entry.senderId !== senderId) throw new Error("File token is no longer valid.");
   entry.expiresAt = Date.now() + FILE_TOKEN_TTL_MS;
+  // Refresh LRU position so actively-used tokens aren't evicted by the cap
+  // while idle ones still occupy the head of the map.
+  registeredFiles.delete(fileId);
+  registeredFiles.set(fileId, entry);
   return entry.filePath;
 }

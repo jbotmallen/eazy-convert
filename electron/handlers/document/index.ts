@@ -2,15 +2,17 @@ import { ipcMain } from "electron";
 import { registerPdfHandlers } from "./pdf.js";
 import { registerDocxHandlers } from "./docx.js";
 import { registerMarkdownHandlers } from "./markdown.js";
+import { registerLibreOfficeHandlers } from "./libreoffice.js";
 import { isAllowedDocumentPath } from "../../utils/security.js";
 import { assertProducedOutput } from "../../utils/outputRegistry.js";
 
-const OUTPUT_EXTS = [".pdf", ".txt", ".html", ".docx", ".md", ".json", ".zip"] as const;
+const OUTPUT_EXTS = [".pdf", ".txt", ".html", ".docx", ".odt", ".pptx", ".odp", ".md", ".json", ".zip"] as const;
 
 export function registerDocumentHandlers() {
   registerPdfHandlers();
   registerDocxHandlers();
   registerMarkdownHandlers();
+  registerLibreOfficeHandlers();
 
   // Open output file in system explorer
   ipcMain.handle("document:show-in-folder", async (_, filePath: unknown) => {

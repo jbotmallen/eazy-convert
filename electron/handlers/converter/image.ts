@@ -109,6 +109,72 @@ function parseFFmpegImageCompressionError(stderr: string): string {
   return "Image compression failed.";
 }
 
+/**
+ * Strips privacy-sensitive metadata segments (EXIF/GPS, IPTC, XMP, comments)
+ * from a JPEG buffer by walking the marker stream and dropping every APP1–
+ * APP15 and COM segment. Keeps APP0 (JFIF) for decoder compatibility and
+ * preserves the entropy-coded image data untouched, so the visual content is
+ * identical and there is no re-encoding loss.
+ *
+ * Used before embedding caller-supplied JPGs into PDFs so that GPS coords,
+ * camera serials, and other EXIF fields don't leak into the output the user
+ * shares.
+ */
+function stripJpegMetadata(buffer: Buffer): Buffer {
+  // Minimum viable JPEG: SOI (FF D8) + … + EOI (FF D9).
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) {
+    return buffer;
+  }
+  const out: Buffer[] = [buffer.subarray(0, 2)];
+  let i = 2;
+  while (i < buffer.length - 1) {
+    if (buffer[i] !== 0xff) break;
+    // Skip fill bytes (0xFF run before a real marker is legal).
+    let marker = buffer[i + 1];
+    let markerOffset = i + 1;
+    while (marker === 0xff && markerOffset + 1 < buffer.length) {
+      markerOffset += 1;
+      marker = buffer[markerOffset];
+    }
+    // Start of Scan (0xDA): the rest of the file is entropy-coded image data
+    // plus any RSTn markers + EOI. Copy through to the end verbatim.
+    if (marker === 0xda) {
+      out.push(buffer.subarray(i));
+      return Buffer.concat(out);
+    }
+    // Standalone markers without a length prefix: SOI (D8), EOI (D9),
+    // RSTn (D0–D7), TEM (01). None should appear here before SOS in a
+    // well-formed file, but pass through if encountered.
+    if (
+      marker === 0xd8 ||
+      marker === 0xd9 ||
+      (marker >= 0xd0 && marker <= 0xd7) ||
+      marker === 0x01
+    ) {
+      out.push(buffer.subarray(i, markerOffset + 1));
+      i = markerOffset + 1;
+      continue;
+    }
+    // Length-prefixed segment: two big-endian bytes after the marker include
+    // the length field itself.
+    const lenHi = buffer[markerOffset + 1];
+    const lenLo = buffer[markerOffset + 2];
+    if (lenHi === undefined || lenLo === undefined) break;
+    const segLen = (lenHi << 8) | lenLo;
+    const segEnd = markerOffset + 1 + segLen;
+    if (segEnd > buffer.length) break;
+    // Drop APP1–APP15 (E1–EF) and COM (FE). Keep APP0 (E0) for JFIF header
+    // compatibility; it carries no user-identifying metadata.
+    const isDrop = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!isDrop) {
+      out.push(buffer.subarray(i, segEnd));
+    }
+    i = segEnd;
+  }
+  // Reached end without SOS, or hit malformed data — return what we built.
+  return Buffer.concat(out);
+}
+
 function convertImageToPngBuffer(inputPath: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const ffmpegProcess = spawn(getFfmpegPath(), [
@@ -216,7 +282,10 @@ export function registerImageHandlers() {
       const image = ext === ".png"
         ? await pdf.embedPng(buffer)
         : ext === ".jpg" || ext === ".jpeg"
-          ? await pdf.embedJpg(buffer)
+          // Strip EXIF/IPTC/XMP/COM before embed so PDFs don't carry forward
+          // GPS coordinates, camera serials, or other identifying metadata
+          // from the source image.
+          ? await pdf.embedJpg(stripJpegMetadata(buffer))
           : await pdf.embedPng(await convertImageToPngBuffer(imagePath));
       const page = pdf.addPage([image.width, image.height]);
       page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });

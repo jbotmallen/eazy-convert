@@ -25,6 +25,8 @@ test("external URLs only allow https", () => {
   assert.equal(isAllowedExternalUrl("https://github.com/jbotmallen/eazy-convert"), true);
   assert.equal(isAllowedExternalUrl("https://www.github.com/jbotmallen/eazy-convert"), true);
   assert.equal(isAllowedExternalUrl("https://www.linkedin.com/in/mark-allen-jugalbot-b60a5a1b6/"), true);
+  assert.equal(isAllowedExternalUrl("https://www.libreoffice.org/download"), true);
+  assert.equal(isAllowedExternalUrl("http://www.libreoffice.org/download"), false);
   assert.equal(isAllowedExternalUrl("http://github.com/example"), false);
   assert.equal(isAllowedExternalUrl("https://evil.example/path"), false);
   assert.equal(isAllowedExternalUrl("file:///C:/Windows/System32/calc.exe"), false);
@@ -202,7 +204,10 @@ test("document handlers enforce size and page-count limits before heavy processi
   assert.match(pdfSource, /assertPdfPageCountWithinLimit/);
 
   for (const source of [pdfSource, docxSource, markdownSource]) {
-    assert.match(source, /assertDocumentFileWithinLimit/);
+    // Either the plain statSync-based limit check, or the stronger race-free
+    // open+fstat+read helper which enforces the same MAX_DOCUMENT_FILE_SIZE_BYTES
+    // limit on the file descriptor being read (closing TOCTOU swap windows).
+    assert.match(source, /assertDocumentFileWithinLimit|readFileWithinDocumentLimit/);
   }
 });
 

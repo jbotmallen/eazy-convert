@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,16 +17,24 @@ import { useDocumentFileState } from "@/hooks/useDocumentFileState";
 import { useProcessing } from "@/context/useProcessing";
 import { cn, showErrorToast } from "@/lib/utils";
 
-type OutputFormat = "text" | "html" | "docx" | "images";
+type OutputFormat = "text" | "html" | "docx" | "odt" | "pptx" | "odp" | "images";
 
 const OUTPUT_OPTIONS: { id: OutputFormat; label: string; ext: string; icon: React.ElementType; hint?: string }[] = [
   { id: "text", label: "Text", ext: ".txt", icon: AlignLeft },
   { id: "html", label: "HTML", ext: ".html", icon: FileCode2 },
-  { id: "docx", label: "Word", ext: ".docx", icon: FileText },
+  { id: "docx", label: "Word", ext: ".docx", icon: FileText, hint: "Best effort" },
+  { id: "odt", label: "ODT", ext: ".odt", icon: FileText, hint: "Best effort" },
+  { id: "pptx", label: "PowerPoint", ext: ".pptx", icon: Layers, hint: "Slides" },
+  { id: "odp", label: "ODP", ext: ".odp", icon: Layers, hint: "Slides" },
   { id: "images", label: "Images", ext: ".zip", icon: ImageIcon, hint: "Pages → ZIP" },
 ];
 
 const VALID_FORMATS = OUTPUT_OPTIONS.map((o) => o.id);
+const OFFICE_FORMATS = new Set<OutputFormat>(["docx", "odt", "pptx", "odp"]);
+const OFFICE_LIMITATION =
+  "Best-effort reconstruction from PDF. Original layout, editability, reading order, tables, forms, annotations, and fonts may not be preserved. Scanned PDFs usually remain images unless OCR was already present.";
+const LIBREOFFICE_DOWNLOAD_URL = "https://www.libreoffice.org/download";
+const LIBREOFFICE_LATEST_VERSION = "26.2.3";
 
 export function PdfConverterPage() {
   const [searchParams] = useSearchParams();
@@ -36,15 +44,75 @@ export function PdfConverterPage() {
   });
   const [status, setStatus] = useState<"idle" | "processing" | "success" | "error">("idle");
   const [outputPath, setOutputPath] = useState<string | null>(null);
+  const [libreOfficeStatus, setLibreOfficeStatus] = useState<LibreOfficeStatus | null>(null);
+  const [showRuntimePrompt, setShowRuntimePrompt] = useState(false);
+  const [isDownloadingRuntime, setIsDownloadingRuntime] = useState(false);
   const { setIsProcessing } = useProcessing();
 
   const { files, setFiles, isDragOver, handlePickFiles, handleDragOver, handleDragLeave, handleDrop } =
     useDocumentFileState("pdf", false);
 
+  const usesLibreOffice = OFFICE_FORMATS.has(outputFormat);
+
+  useEffect(() => {
+    if (!usesLibreOffice) return;
+    let cancelled = false;
+    window.api.document.libreOfficeStatus()
+      .then((result) => {
+        if (!cancelled) {
+          setLibreOfficeStatus(result);
+          setShowRuntimePrompt(result.needsDownload);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLibreOfficeStatus({ available: false, source: "missing", needsDownload: true, runtimeDownloadAllowed: false });
+          setShowRuntimePrompt(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [usesLibreOffice]);
+
+  const handleDownloadRuntime = async () => {
+    setIsDownloadingRuntime(true);
+    try {
+      const result = await window.api.document.downloadLibreOfficeRuntime();
+      if (result.status === "BLOCKED") {
+        showErrorToast(result.reason ?? "LibreOffice runtime download is not available yet.");
+        return;
+      }
+      const nextStatus = await window.api.document.libreOfficeStatus();
+      setLibreOfficeStatus(nextStatus);
+      setShowRuntimePrompt(nextStatus.needsDownload);
+    } catch (err) {
+      showErrorToast(err, "LibreOffice runtime download failed.");
+    } finally {
+      setIsDownloadingRuntime(false);
+    }
+  };
+
+  const handleOpenOfficialLibreOffice = async () => {
+    try {
+      await window.api.openExternal(LIBREOFFICE_DOWNLOAD_URL);
+    } catch (err) {
+      showErrorToast(err, "Could not open the LibreOffice download page.");
+    }
+  };
+
   const handleRun = async () => {
     if (files.length === 0) {
       showErrorToast("Select a PDF file first.");
       return;
+    }
+    if (usesLibreOffice) {
+      const runtime = libreOfficeStatus ?? await window.api.document.libreOfficeStatus();
+      setLibreOfficeStatus(runtime);
+      if (!runtime.available) {
+        setShowRuntimePrompt(true);
+        return;
+      }
     }
     setStatus("processing");
     setIsProcessing(true);
@@ -54,7 +122,10 @@ export function PdfConverterPage() {
       switch (outputFormat) {
         case "text": result = await window.api.document.pdfToText(files[0].id); break;
         case "html": result = await window.api.document.pdfToHtml(files[0].id); break;
-        case "docx": result = await window.api.document.pdfToDocx(files[0].id); break;
+        case "docx": result = (await window.api.document.pdfToDocxLibreOffice(files[0].id)).outputPath; break;
+        case "odt": result = (await window.api.document.pdfToOdtLibreOffice(files[0].id)).outputPath; break;
+        case "pptx": result = (await window.api.document.pdfToPptxLibreOffice(files[0].id)).outputPath; break;
+        case "odp": result = (await window.api.document.pdfToOdpLibreOffice(files[0].id)).outputPath; break;
         case "images": result = await window.api.document.pdfToImages(files[0].id); break;
       }
       setOutputPath(result);
@@ -93,7 +164,7 @@ export function PdfConverterPage() {
             PDF Converter
           </CardTitle>
           <CardDescription className="text-base font-medium italic mt-1">
-            Convert a PDF to plain text, HTML, Word, or a ZIP of page images.
+            Convert a PDF to text, HTML, editable office files, slide decks, or page images.
           </CardDescription>
         </CardHeader>
 
@@ -132,6 +203,41 @@ export function PdfConverterPage() {
               );
             })}
           </div>
+
+          {usesLibreOffice && (
+            <div className="rounded-md border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-muted-foreground">
+              <p>{OFFICE_LIMITATION}</p>
+              {showRuntimePrompt && (
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-xs">
+                    LibreOffice was not found. A signed KitBox runtime manifest must be configured before this app can download a verified LibreOffice runtime.
+                  </p>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleOpenOfficialLibreOffice}
+                    >
+                      Get LibreOffice {LIBREOFFICE_LATEST_VERSION}
+                    </Button>
+                    {libreOfficeStatus?.runtimeDownloadAllowed !== false && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleDownloadRuntime}
+                      disabled={isDownloadingRuntime}
+                      className="shrink-0"
+                    >
+                      {isDownloadingRuntime ? "Verifying..." : "Download Runtime"}
+                    </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Drop zone */}
           <div

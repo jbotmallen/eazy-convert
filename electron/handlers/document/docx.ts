@@ -2,7 +2,10 @@ import { ipcMain, BrowserWindow } from "electron";
 import path from "path";
 import fs from "fs";
 import { createDocumentHtml, getUniqueName, hardenDocumentWindow } from "./utils.js";
-import { assertDocumentFileWithinLimit, assertExistingDocumentPath } from "../../utils/security.js";
+import {
+  assertExistingDocumentPath,
+  readFileWithinDocumentLimit,
+} from "../../utils/security.js";
 import { resolveRegisteredFilePath } from "../../utils/fileRegistry.js";
 import { registerProducedOutput } from "../../utils/outputRegistry.js";
 
@@ -41,9 +44,11 @@ export function registerDocxHandlers() {
   ipcMain.handle("document:docx-to-html", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, DOCX_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const mammoth = await import("mammoth");
-    const result = await mammoth.convertToHtml({ path: inputPath });
+    // Race-free read: open+fstat+read on one fd so the file cannot be swapped
+    // to an oversized one between the size check and mammoth's open.
+    const buffer = readFileWithinDocumentLimit(inputPath);
+    const result = await mammoth.convertToHtml({ buffer });
 
     const html = createDocumentHtml(result.value, `
   body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 24px; line-height: 1.6; color: #1a1a1a; }
@@ -64,9 +69,9 @@ export function registerDocxHandlers() {
   ipcMain.handle("document:docx-to-text", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, DOCX_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ path: inputPath });
+    const buffer = readFileWithinDocumentLimit(inputPath);
+    const result = await mammoth.extractRawText({ buffer });
 
     const base = path.basename(inputPath, ".docx");
     const outDir = path.dirname(inputPath);
@@ -80,9 +85,9 @@ export function registerDocxHandlers() {
   ipcMain.handle("document:docx-to-pdf", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, DOCX_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const mammoth = await import("mammoth");
-    const result = await mammoth.convertToHtml({ path: inputPath });
+    const buffer = readFileWithinDocumentLimit(inputPath);
+    const result = await mammoth.convertToHtml({ buffer });
 
     const html = createDocumentHtml(result.value, `
   body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 24px; line-height: 1.6; color: #1a1a1a; }
@@ -119,12 +124,12 @@ export function registerDocxHandlers() {
   ipcMain.handle("document:docx-to-markdown", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, DOCX_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const mammoth = await import("mammoth");
     const turndownModule = await import("turndown");
     const TurndownService = (turndownModule as unknown as { default: typeof import("turndown") }).default;
 
-    const result = await mammoth.convertToHtml({ path: inputPath });
+    const buffer = readFileWithinDocumentLimit(inputPath);
+    const result = await mammoth.convertToHtml({ buffer });
     const td = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
     const markdown = td.turndown(result.value);
 
@@ -140,9 +145,9 @@ export function registerDocxHandlers() {
   ipcMain.handle("document:docx-to-json", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, DOCX_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const mammoth = await import("mammoth");
-    const result = await mammoth.convertToHtml({ path: inputPath });
+    const buffer = readFileWithinDocumentLimit(inputPath);
+    const result = await mammoth.convertToHtml({ buffer });
     const json = mammothHtmlToDocJson(result.value, inputPath);
 
     const base = path.basename(inputPath, ".docx");

@@ -2,6 +2,7 @@ import { ipcMain, BrowserWindow } from "electron";
 import path from "path";
 import fs from "fs";
 import os from "os";
+import { randomUUID } from "crypto";
 import { pathToFileURL } from "url";
 import { PDFDocument } from "pdf-lib";
 import { getUniqueName, timestamp } from "./utils.js";
@@ -10,6 +11,7 @@ import {
   assertDocumentFileWithinLimit,
   assertDocumentPathList,
   assertExistingDocumentPath,
+  readFileWithinDocumentLimit,
 } from "../../utils/security.js";
 import { resolveRegisteredFilePath } from "../../utils/fileRegistry.js";
 import { registerProducedOutput } from "../../utils/outputRegistry.js";
@@ -24,7 +26,10 @@ function assertPdfPageCountWithinLimit(count: number, label = "PDF"): void {
 }
 
 async function loadPdfWithinPageLimit(inputPath: string, label = "PDF"): Promise<PDFDocument> {
-  const buffer = fs.readFileSync(inputPath);
+  // Race-free size enforcement: open once, fstat the same fd, then read.
+  // Plain readFileSync after a separate statSync allows TOCTOU swap to an
+  // oversized file between the check and the read.
+  const buffer = readFileWithinDocumentLimit(inputPath);
   const pdf = await PDFDocument.load(buffer);
   assertPdfPageCountWithinLimit(pdf.getPageCount(), label);
   return pdf;
@@ -53,8 +58,18 @@ async function renderPdfPages(inputPath: string, scale = 2.0): Promise<string[]>
 
   // Write a minimal HTML file so the window loads with a file:// origin,
   // which allows the renderer to dynamically import other file:// modules.
-  const tmpHtml = path.join(os.tmpdir(), `ec_pdfrender_${Date.now()}.html`);
-  fs.writeFileSync(tmpHtml, "<!DOCTYPE html><html><body></body></html>", "utf-8");
+  //
+  // Random suffix + `wx` (exclusive create) so a co-located local user on a
+  // shared /tmp cannot pre-plant a symlink at a predictable path and redirect
+  // our write. Predictable `Date.now()`-only names were the prior risk.
+  const tmpHtml = path.join(
+    os.tmpdir(),
+    `ec_pdfrender_${Date.now()}_${randomUUID().slice(0, 8)}.html`,
+  );
+  fs.writeFileSync(tmpHtml, "<!DOCTYPE html><html><body></body></html>", {
+    encoding: "utf-8",
+    flag: "wx",
+  });
 
   const win = new BrowserWindow({
     show: false,
@@ -172,8 +187,9 @@ export function registerPdfHandlers() {
   ipcMain.handle("document:pdf-to-text", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, PDF_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
-    const buffer = fs.readFileSync(inputPath);
+    // Race-free open+fstat+read — closes the TOCTOU gap between size check
+    // and read that a plain statSync→readFileSync sequence exposes.
+    const buffer = readFileWithinDocumentLimit(inputPath);
     const pdf = await PDFDocument.load(buffer);
     assertPdfPageCountWithinLimit(pdf.getPageCount());
     const { PDFParse } = await import("pdf-parse");
@@ -235,8 +251,8 @@ ${imgTags}
   ipcMain.handle("document:pdf-to-docx", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, PDF_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
-    const buffer = fs.readFileSync(inputPath);
+    // Race-free open+fstat+read — see pdf-to-text comment.
+    const buffer = readFileWithinDocumentLimit(inputPath);
     const pdf = await PDFDocument.load(buffer);
     assertPdfPageCountWithinLimit(pdf.getPageCount());
     const { PDFParse } = await import("pdf-parse");
