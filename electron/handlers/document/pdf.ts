@@ -2,7 +2,6 @@ import { ipcMain, BrowserWindow } from "electron";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { randomUUID } from "crypto";
 import { pathToFileURL } from "url";
 import { PDFDocument } from "pdf-lib";
 import { getUniqueName, timestamp } from "./utils.js";
@@ -59,13 +58,13 @@ async function renderPdfPages(inputPath: string, scale = 2.0): Promise<string[]>
   // Write a minimal HTML file so the window loads with a file:// origin,
   // which allows the renderer to dynamically import other file:// modules.
   //
-  // Random suffix + `wx` (exclusive create) so a co-located local user on a
-  // shared /tmp cannot pre-plant a symlink at a predictable path and redirect
-  // our write. Predictable `Date.now()`-only names were the prior risk.
-  const tmpHtml = path.join(
-    os.tmpdir(),
-    `ec_pdfrender_${Date.now()}_${randomUUID().slice(0, 8)}.html`,
-  );
+  // `mkdtempSync` creates a per-run private directory inside the OS tmp dir
+  // with mode 0700 atomically — even on shared `/tmp`, no co-located local
+  // user can guess the path, pre-create it, or plant a symlink at the HTML
+  // target. We then write the file with `wx` (exclusive create) inside that
+  // private dir as belt-and-braces. The directory is removed in `finally`.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ec_pdfrender_"));
+  const tmpHtml = path.join(tmpDir, "host.html");
   fs.writeFileSync(tmpHtml, "<!DOCTYPE html><html><body></body></html>", {
     encoding: "utf-8",
     flag: "wx",
@@ -117,7 +116,7 @@ async function renderPdfPages(inputPath: string, scale = 2.0): Promise<string[]>
     return images;
   } finally {
     win.destroy();
-    try { fs.unlinkSync(tmpHtml); } catch { /* ignore */ }
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
   }
 }
 
