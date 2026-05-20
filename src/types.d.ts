@@ -6,6 +6,20 @@ declare global {
     name: string;
   };
 
+  type LibreOfficeStatus = {
+    available: boolean;
+    source: 'system' | 'managed' | 'missing';
+    version?: string;
+    needsDownload: boolean;
+    runtimeDownloadAllowed: boolean;
+  };
+
+  type LibreOfficeRuntimeDownloadResult = {
+    status: 'DONE' | 'DONE_WITH_CONCERNS' | 'BLOCKED';
+    reason?: string;
+    artifactPath?: string;
+  };
+
   interface Window {
     api: {
       convert: (inputId: string, outputFormat: string, quality?: string) => Promise<string>;
@@ -61,6 +75,12 @@ declare global {
         pdfToText: (inputId: string) => Promise<string>;
         pdfToHtml: (inputId: string) => Promise<string>;
         pdfToDocx: (inputId: string) => Promise<string>;
+        libreOfficeStatus: () => Promise<LibreOfficeStatus>;
+        downloadLibreOfficeRuntime: () => Promise<LibreOfficeRuntimeDownloadResult>;
+        pdfToDocxLibreOffice: (inputId: string) => Promise<{ success: true; outputPath: string }>;
+        pdfToOdtLibreOffice: (inputId: string) => Promise<{ success: true; outputPath: string }>;
+        pdfToPptxLibreOffice: (inputId: string) => Promise<{ success: true; outputPath: string }>;
+        pdfToOdpLibreOffice: (inputId: string) => Promise<{ success: true; outputPath: string }>;
         pdfToImages: (inputId: string) => Promise<string>;
         showInFolder: (filePath: string) => Promise<void>;
       };

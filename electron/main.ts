@@ -264,7 +264,12 @@ function createWindow() {
             ? "connect-src 'self' http://localhost:5173 ws://localhost:5173; "
             : "connect-src 'self'; ") +
           "base-uri 'none'; " +
-          "frame-src 'none';"
+          "object-src 'none'; " +
+          "frame-src 'none'; " +
+          // pdfjs-dist and @imgly/background-removal-node use Web Workers; allow
+          // worker scripts from the bundled app origin and the blob: URLs the
+          // libraries construct from their worker source at runtime.
+          "worker-src 'self' blob:;"
         ],
       },
     });

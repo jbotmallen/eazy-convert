@@ -95,21 +95,37 @@ function createVideoPreviewUrl(token: string): string {
   return `${VIDEO_PREVIEW_SCHEME}://${token}`;
 }
 
+// Token shape that `createVideoPreviewToken` emits: `video-preview-<uuid v4>`.
+// Anything else is rejected so the parser surface stays narrow.
+const VIDEO_PREVIEW_TOKEN_PATTERN =
+  /^video-preview-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function getPreviewToken(urlOrToken: string): string {
   if (typeof urlOrToken !== "string") throw new Error("Invalid preview token.");
   const trimmed = urlOrToken.trim();
   if (!trimmed) throw new Error("Invalid preview token.");
 
-  try {
+  let candidate: string;
+  if (trimmed.includes("://")) {
+    // URL form: only accept `app-video-preview://<token>` and read the
+    // hostname. Pathname/query/fragment are not part of the issued shape, so
+    // we don't fall back to them.
     const parsed = new URL(trimmed);
     if (parsed.protocol !== `${VIDEO_PREVIEW_SCHEME}:`) {
       throw new Error("Invalid preview token.");
     }
-    return parsed.hostname || parsed.pathname.replace(/^\/+/, "");
-  } catch (error) {
-    if (trimmed.includes("://")) throw error;
-    return trimmed;
+    if (parsed.pathname && parsed.pathname !== "/" && parsed.pathname !== "") {
+      throw new Error("Invalid preview token.");
+    }
+    candidate = parsed.hostname;
+  } else {
+    candidate = trimmed;
   }
+
+  if (!VIDEO_PREVIEW_TOKEN_PATTERN.test(candidate)) {
+    throw new Error("Invalid preview token.");
+  }
+  return candidate;
 }
 
 function getVideoMimeType(inputExt: string): string {

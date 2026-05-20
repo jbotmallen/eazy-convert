@@ -38,3 +38,7 @@ AGENTS.md
 *.agent.log
 *.codex.log
 GEMINI.md
+
+# Ad-hoc local debug helpers
+dep-diff.mjs
+inspect-asar.mjs

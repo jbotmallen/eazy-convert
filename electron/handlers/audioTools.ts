@@ -88,21 +88,33 @@ function createAudioPreviewUrl(token: string): string {
   return `${AUDIO_PREVIEW_SCHEME}://${token}`;
 }
 
+// Token shape that `createAudioPreviewToken` emits: `audio-preview-<uuid v4>`.
+const AUDIO_PREVIEW_TOKEN_PATTERN =
+  /^audio-preview-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function getPreviewToken(urlOrToken: string): string {
   if (typeof urlOrToken !== "string") throw new Error("Invalid preview token.");
   const trimmed = urlOrToken.trim();
   if (!trimmed) throw new Error("Invalid preview token.");
 
-  try {
+  let candidate: string;
+  if (trimmed.includes("://")) {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== `${AUDIO_PREVIEW_SCHEME}:`) {
       throw new Error("Invalid preview token.");
     }
-    return parsed.hostname || parsed.pathname.replace(/^\/+/, "");
-  } catch (error) {
-    if (trimmed.includes("://")) throw error;
-    return trimmed;
+    if (parsed.pathname && parsed.pathname !== "/" && parsed.pathname !== "") {
+      throw new Error("Invalid preview token.");
+    }
+    candidate = parsed.hostname;
+  } else {
+    candidate = trimmed;
   }
+
+  if (!AUDIO_PREVIEW_TOKEN_PATTERN.test(candidate)) {
+    throw new Error("Invalid preview token.");
+  }
+  return candidate;
 }
 
 function getAudioMimeType(inputExt: string): string {

@@ -51,7 +51,16 @@ jobs:
       # --frozen-lockfile: fail if pnpm-lock.yaml and package.json have drifted;
       # never re-resolve. Install scripts run only for the allowlist in
       # pnpm-workspace.yaml (allowBuilds).
+      #
+      # GITHUB_TOKEN flows into the env so youtube-dl-exec's postinstall hits
+      # the GitHub releases API authenticated (5,000 req/hr) instead of
+      # unauthenticated (60 req/hr/IP) — shared Azure runner IPs routinely
+      # exhaust the anon quota and crash the install. The token is the default
+      # GITHUB_TOKEN scoped to `contents: read` (see the job-level permissions
+      # block above), so no new privilege is granted.
       - name: Install dependencies
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - name: Lint

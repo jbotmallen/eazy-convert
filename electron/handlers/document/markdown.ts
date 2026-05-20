@@ -2,7 +2,10 @@ import { ipcMain, BrowserWindow } from "electron";
 import path from "path";
 import fs from "fs";
 import { createDocumentHtml, getUniqueName, hardenDocumentWindow } from "./utils.js";
-import { assertDocumentFileWithinLimit, assertExistingDocumentPath } from "../../utils/security.js";
+import {
+  assertExistingDocumentPath,
+  readFileWithinDocumentLimit,
+} from "../../utils/security.js";
 import { resolveRegisteredFilePath } from "../../utils/fileRegistry.js";
 import { registerProducedOutput } from "../../utils/outputRegistry.js";
 
@@ -13,9 +16,10 @@ export function registerMarkdownHandlers() {
   ipcMain.handle("document:markdown-to-pdf", async (event, inputPath: string) => {
     inputPath = resolveRegisteredFilePath(event.sender.id, inputPath);
     assertExistingDocumentPath(inputPath, MARKDOWN_EXTS);
-    assertDocumentFileWithinLimit(inputPath);
     const { marked } = await import("marked");
-    const mdContent = fs.readFileSync(inputPath, "utf-8");
+    // Race-free open+fstat+read — closes the TOCTOU gap between a separate
+    // size check and the read.
+    const mdContent = readFileWithinDocumentLimit(inputPath).toString("utf-8");
     const bodyHtml = await marked.parse(mdContent);
 
     const html = createDocumentHtml(bodyHtml, `
