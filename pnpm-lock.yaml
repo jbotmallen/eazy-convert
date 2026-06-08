@@ -15,7 +15,7 @@ importers:
     dependencies:
       '@hookform/resolvers':
         specifier: 5.2.2
-        version: 5.2.2(react-hook-form@7.76.0(react@19.2.4))
+        version: 5.2.2(react-hook-form@7.78.0(react@19.2.4))
       '@imgly/background-removal-node':
         specifier: 1.4.5
         version: 1.4.5
@@ -146,8 +146,8 @@ importers:
         specifier: 15.0.0
         version: 15.0.0(react@19.2.4)
       react-hook-form:
-        specifier: 7.76.0
-        version: 7.76.0(react@19.2.4)
+        specifier: 7.78.0
+        version: 7.78.0(react@19.2.4)
       react-router-dom:
         specifier: 7.13.0
         version: 7.13.0(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -3352,8 +3352,8 @@ packages:
     peerDependencies:
       react: '>= 16.8 || 18.0.0'
 
-  react-hook-form@7.76.0:
-    resolution: {integrity: sha512-eKtLGgFeSgkHqQD8J59AMZ9a4uD1D83iSIzt4YlTGD7liDen5rrjcUO1rVIGd9yC1gofryjtHbv+4ny4hkLWlw==}
+  react-hook-form@7.78.0:
+    resolution: {integrity: sha512-EEZqc+N23moyzTlz61Pj+JvcXo76ICkpfOZo8JZw+sM4+wLQGh6nI2Ms+PdMOYNluFu0ghlM7B8mCzhRYtJCnA==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
       react: ^16.8.0 || ^17 || ^18 || ^19
@@ -4396,10 +4396,10 @@ snapshots:
     dependencies:
       '@hapi/hoek': 11.0.7
 
-  '@hookform/resolvers@5.2.2(react-hook-form@7.76.0(react@19.2.4))':
+  '@hookform/resolvers@5.2.2(react-hook-form@7.78.0(react@19.2.4))':
     dependencies:
       '@standard-schema/utils': 0.3.0
-      react-hook-form: 7.76.0(react@19.2.4)
+      react-hook-form: 7.78.0(react@19.2.4)
 
   '@humanfs/core@0.19.1': {}
 
@@ -7146,7 +7146,7 @@ snapshots:
       prop-types: 15.8.1
       react: 19.2.4
 
-  react-hook-form@7.76.0(react@19.2.4):
+  react-hook-form@7.78.0(react@19.2.4):
     dependencies:
       react: 19.2.4
 
