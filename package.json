@@ -133,7 +133,7 @@
     "once": "1.4.0",
     "pdf-lib": "1.17.1",
     "pdf-parse": "2.4.5",
-    "pdfjs-dist": "5.4.624",
+    "pdfjs-dist": "6.0.227",
     "picocolors": "1.1.1",
     "queue": "6.0.2",
     "react": "19.2.4",
