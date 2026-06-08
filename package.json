@@ -95,7 +95,7 @@
     }
   },
   "dependencies": {
-    "@hookform/resolvers": "5.2.2",
+    "@hookform/resolvers": "5.4.0",
     "@imgly/background-removal-node": "1.4.5",
     "@jridgewell/resolve-uri": "3.1.2",
     "@radix-ui/react-label": "2.1.8",
