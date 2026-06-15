@@ -160,7 +160,7 @@
     "zod": "4.3.6"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.2",
+    "@eslint/js": "10.0.1",
     "@types/ffprobe-static": "2.0.3",
     "@types/html-to-docx": "1.8.1",
     "@types/node": "24.10.13",
@@ -174,7 +174,7 @@
     "electron": "40.9.3",
     "electron-builder": "26.7.0",
     "eslint": "9.39.2",
-    "eslint-plugin-react-hooks": "7.0.1",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.4.26",
     "globals": "17.6.0",
     "rimraf": "6.1.3",
