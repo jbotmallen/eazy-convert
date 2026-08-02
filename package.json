@@ -142,7 +142,7 @@
     "react-hook-form": "7.76.0",
     "react-router-dom": "7.13.0",
     "safe-buffer": "5.2.1",
-    "sanitize-html": "2.17.4",
+    "sanitize-html": "2.17.5",
     "scheduler": "0.27.0",
     "setimmediate": "1.0.5",
     "simple-concat": "1.0.1",
